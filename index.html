@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Para Sandy</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --deep:#070410;
+  --mid:#140a25;
+  --accent:#ff3d8d;
+  --glass:rgba(255,255,255,0.06);
+  --soft:rgba(255,255,255,0.65);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+html,body{
+  height:100%;
+  font-family:'Inter',sans-serif;
+  background:linear-gradient(160deg,var(--deep),var(--mid));
+  overflow:hidden;
+  color:white;
+}
+
+/* Parallax background layers */
+.bg-layer{
+  position:fixed;
+  width:120%;
+  height:120%;
+  top:-10%;
+  left:-10%;
+  pointer-events:none;
+  transition:transform .2s ease-out;
+}
+
+.layer1{
+  background:radial-gradient(circle at 30% 40%, #2a124d 0%, transparent 60%);
+  opacity:.6;
+}
+.layer2{
+  background:radial-gradient(circle at 70% 60%, #3b0f63 0%, transparent 60%);
+  opacity:.6;
+}
+
+/* Intro */
+.intro{
+  position:fixed;
+  inset:0;
+  background:var(--deep);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  z-index:20;
+  cursor:pointer;
+  transition:1.5s cubic-bezier(.16,1,.3,1);
+}
+
+.intro.hide{
+  opacity:0;
+  transform:scale(1.05);
+  pointer-events:none;
+}
+
+.intro h1{
+  font-family:'Playfair Display',serif;
+  font-size:60px;
+  letter-spacing:5px;
+}
+
+.intro span{
+  margin-top:15px;
+  font-size:12px;
+  letter-spacing:2px;
+  color:var(--soft);
+  text-transform:uppercase;
+}
+
+/* Main */
+.wrapper{
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.card{
+  width:92%;
+  max-width:560px;
+  padding:80px 65px;
+  border-radius:30px;
+  background:var(--glass);
+  backdrop-filter:blur(40px) saturate(140%);
+  box-shadow:0 50px 150px rgba(0,0,0,0.7);
+  text-align:center;
+  opacity:0;
+  transform:translateY(40px);
+  transition:1.2s cubic-bezier(.16,1,.3,1);
+}
+
+.card.visible{
+  opacity:1;
+  transform:translateY(0);
+}
+
+h2{
+  font-family:'Playfair Display',serif;
+  font-size:36px;
+  margin-bottom:30px;
+  min-height:100px;
+  line-height:1.3;
+}
+
+.countdown{
+  font-size:12px;
+  letter-spacing:1px;
+  color:var(--soft);
+  margin-bottom:45px;
+}
+
+.buttons{
+  position:relative;
+  height:110px;
+}
+
+button{
+  padding:15px 45px;
+  border-radius:50px;
+  border:none;
+  font-size:15px;
+  cursor:pointer;
+  transition:all .3s cubic-bezier(.16,1,.3,1);
+}
+
+#yes{
+  background:white;
+  color:#0b0616;
+  box-shadow:0 20px 60px rgba(255,255,255,0.15);
+}
+
+#yes:hover{
+  transform:translateY(-4px) scale(1.06);
+}
+
+#no{
+  position:absolute;
+  left:60%;
+  background:rgba(255,255,255,0.12);
+  color:white;
+}
+
+.message{
+  margin-top:60px;
+  font-family:'Playfair Display',serif;
+  font-size:24px;
+  line-height:1.7;
+  opacity:0;
+  transform:translateY(25px);
+  transition:1.6s cubic-bezier(.16,1,.3,1);
+}
+
+.message.show{
+  opacity:1;
+  transform:translateY(0);
+}
+
+.hero{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%) scale(.9);
+  font-family:'Playfair Display',serif;
+  font-size:120px;
+  letter-spacing:16px;
+  opacity:0;
+  transition:2s cubic-bezier(.16,1,.3,1);
+  text-shadow:0 0 60px rgba(255,61,141,.5);
+}
+
+.hero.show{
+  opacity:1;
+  transform:translate(-50%,-50%) scale(1);
+}
+
+/* Canvas particles */
+canvas{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="bg-layer layer1"></div>
+<div class="bg-layer layer2"></div>
+
+<div class="intro" id="intro">
+  <h1>Para Sandy</h1>
+  <span>Tocar para comenzar</span>
+</div>
+
+<div class="wrapper">
+  <div class="card" id="card">
+    <h2 id="question"></h2>
+    <div class="countdown" id="countdown"></div>
+    <div class="buttons">
+      <button id="yes">Sí</button>
+      <button id="no">No</button>
+    </div>
+    <div class="message" id="message"></div>
+  </div>
+</div>
+
+<div class="hero" id="hero">SANDY</div>
+
+<canvas id="particles"></canvas>
+
+<audio id="music" loop>
+<source src="https://cdn.pixabay.com/download/audio/2021/09/20/audio_884fe92c9e.mp3?filename=romantic-piano-11706.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+class EliteExperience{
+  constructor(){
+    this.intro=intro;
+    this.card=card;
+    this.question=question;
+    this.countdown=countdown;
+    this.yes=yes;
+    this.no=no;
+    this.message=message;
+    this.hero=hero;
+    this.music=music;
+    this.noMoves=0;
+
+    this.init();
+    this.initParticles();
+    this.initParallax();
+  }
+
+  init(){
+    this.intro.addEventListener("click",()=>this.start());
+    this.yes.addEventListener("click",()=>this.accept());
+    this.no.addEventListener("mouseenter",()=>this.evade());
+    this.no.addEventListener("touchstart",()=>this.evade());
+    this.updateCountdown();
+    setInterval(()=>this.updateCountdown(),1000);
+  }
+
+  start(){
+    this.intro.classList.add("hide");
+    this.card.classList.add("visible");
+    this.fadeMusic();
+    this.typeWriter("Sandy, ¿quieres ser mi San Valentín?");
+  }
+
+  fadeMusic(){
+    this.music.volume=0;
+    this.music.play();
+    let v=0;
+    const fade=setInterval(()=>{
+      v+=0.02;
+      this.music.volume=v;
+      if(v>=0.4) clearInterval(fade);
+    },100);
+  }
+
+  typeWriter(text,speed=30){
+    let i=0;
+    this.question.innerHTML="";
+    const t=()=>{
+      if(i<text.length){
+        this.question.innerHTML+=text[i++];
+        setTimeout(t,speed);
+      }
+    };
+    t();
+  }
+
+  evade(){
+    if(this.noMoves<10){
+      this.no.style.left=Math.random()*(window.innerWidth-150)+"px";
+      this.no.style.top=Math.random()*(window.innerHeight-120)+"px";
+      this.noMoves++;
+      this.yes.style.transform=`scale(${1+this.noMoves*0.04})`;
+    }else{
+      this.no.style.display="none";
+    }
+  }
+
+  accept(){
+    this.card.style.opacity="0";
+    setTimeout(()=>{
+      this.hero.classList.add("show");
+      this.message.innerHTML=
+        "Te prometo que será un 14 de febrero único y especial.<br><br>14 de febrero";
+      this.message.classList.add("show");
+    },800);
+  }
+
+  updateCountdown(){
+    const now=new Date();
+    const year=now.getFullYear();
+    let target=new Date(year,1,14);
+    if(now>target) target=new Date(year+1,1,14);
+    const diff=target-now;
+    const d=Math.floor(diff/(1000*60*60*24));
+    const h=Math.floor((diff/(1000*60*60))%24);
+    const m=Math.floor((diff/1000/60)%60);
+    const s=Math.floor((diff/1000)%60);
+    this.countdown.innerHTML=`Faltan ${d}d ${h}h ${m}m ${s}s`;
+  }
+
+  initParallax(){
+    document.addEventListener("mousemove",(e)=>{
+      const x=(e.clientX/window.innerWidth-.5)*20;
+      const y=(e.clientY/window.innerHeight-.5)*20;
+      document.querySelector(".layer1").style.transform=`translate(${x}px,${y}px)`;
+      document.querySelector(".layer2").style.transform=`translate(${x*1.5}px,${y*1.5}px)`;
+    });
+  }
+
+  initParticles(){
+    const canvas=document.getElementById("particles");
+    const ctx=canvas.getContext("2d");
+    canvas.width=window.innerWidth;
+    canvas.height=window.innerHeight;
+
+    const particles=[];
+    for(let i=0;i<80;i++){
+      particles.push({
+        x:Math.random()*canvas.width,
+        y:Math.random()*canvas.height,
+        r:Math.random()*2,
+        d:Math.random()*0.5+0.2
+      });
+    }
+
+    const draw=()=>{
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle="rgba(255,255,255,0.3)";
+      particles.forEach(p=>{
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fill();
+        p.y-=p.d;
+        if(p.y<0)p.y=canvas.height;
+      });
+      requestAnimationFrame(draw);
+    };
+    draw();
+  }
+}
+
+new EliteExperience();
+</script>
+
+</body>
+</html>
